@@ -27,6 +27,191 @@ BK_SHOP = {
     "🚀 Headstart (+1 Start Tier & $10k | 4 💎)": ("start_lv", 4, 5),
 }
 
+HELPER_ANIM_CSS = """
+<style>
+@keyframes r6PointArm {
+  0%, 100% { transform: rotateX(72deg) translateY(0px) translateZ(14px); }
+  50% { transform: rotateX(82deg) translateY(-6px) translateZ(20px); }
+}
+@keyframes r6BodyBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes helperSlideIn {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0px); }
+}
+.r6-stage {
+  width: 84px;
+  height: 96px;
+  perspective: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: radial-gradient(circle, rgba(56,189,248,0.28), rgba(15,23,42,0.9));
+  border-radius: 14px;
+  border: 2px solid #38bdf8;
+  overflow: visible;
+}
+.r6-rig {
+  position: relative;
+  width: 56px;
+  height: 78px;
+  transform-style: preserve-3d;
+  transform: rotateY(-22deg);
+  animation: r6BodyBob 2s ease-in-out infinite;
+}
+.r6-head {
+  position: absolute;
+  top: 2px;
+  left: 14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1.5px solid #0f172a;
+  background: #f5cd30;
+  z-index: 3;
+}
+.r6-head img {
+  width: 145%;
+  height: 145%;
+  margin: -18% 0 0 -22%;
+  object-fit: cover;
+}
+.r6-torso {
+  position: absolute;
+  top: 31px;
+  left: 13px;
+  width: 30px;
+  height: 28px;
+  border-radius: 3px;
+  border: 1.5px solid #0f172a;
+  z-index: 2;
+}
+.r6-arm-left {
+  position: absolute;
+  top: 31px;
+  left: 1px;
+  width: 11px;
+  height: 27px;
+  border-radius: 3px;
+  border: 1.5px solid #0f172a;
+  transform: rotateZ(8deg);
+  z-index: 1;
+}
+.r6-arm-right {
+  position: absolute;
+  top: 31px;
+  right: 1px;
+  width: 11px;
+  height: 30px;
+  border-radius: 3px;
+  border: 1.5px solid #38bdf8;
+  transform-origin: top center;
+  animation: r6PointArm 0.75s ease-in-out infinite;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
+  z-index: 4;
+}
+.r6-leg-l, .r6-leg-r {
+  position: absolute;
+  top: 60px;
+  width: 13px;
+  height: 17px;
+  border-radius: 2px;
+  border: 1.5px solid #0f172a;
+}
+.r6-leg-l { left: 14px; }
+.r6-leg-r { right: 14px; }
+.helper-text-anim {
+  animation: helperSlideIn 0.35s ease-out forwards;
+}
+</style>
+"""
+
+def _roblox_brick_hex(brick_id, default_hex):
+  palette = {
+      1: "#f2f3f5", 5: "#f5cd30", 21: "#c4281c", 23: "#0d69ac", 24: "#f5cd30",
+      26: "#1b2a35", 28: "#287f47", 37: "#4b974b", 102: "#6e99ca", 104: "#6b327c",
+      106: "#da8541", 119: "#a4bd47", 192: "#694028", 194: "#a3a2a5", 199: "#635f62",
+      208: "#e5e4df", 217: "#7c5c46", 1001: "#f8f8f8", 1003: "#111111", 1004: "#ff0000",
+      1009: "#ffff00", 1010: "#0000ff", 1020: "#00ff00",
+  }
+  return palette.get(brick_id, default_hex)
+
+def get_helper_avatar_html(border_color="#38bdf8"):
+  head_url = "https://dicebear.com"
+  c_head, c_torso, c_rarm, c_larm, c_lleg, c_rleg = (
+      "#f5cd30", "#1e293b", "#f5cd30", "#f5cd30", "#0f172a", "#0f172a"
+  )
+  try:
+    u_res = requests.post(
+        "https://roblox.com",
+        json={"usernames": ["AsthePrincipalofC"], "excludeBannedUsers": False},
+        timeout=5,
+    ).json()
+    users = u_res.get("data", [])
+    if users:
+      uid = users[0]["id"]
+      t_res = requests.get(
+          f"https://roblox.com{uid}&size=150x150&format=Png&isCircular=false",
+          timeout=5,
+      ).json()
+      thumbs = t_res.get("data", [])
+      if thumbs and thumbs[0].get("imageUrl"):
+        head_url = thumbs[0]["imageUrl"]
+
+      av_res = requests.get(
+          f"https://roblox.com{uid}/avatar", timeout=5
+      ).json()
+      bc = av_res.get("bodyColors", {})
+      if bc:
+        c_head = _roblox_brick_hex(bc.get("headColorId"), c_head)
+        c_torso = _roblox_brick_hex(bc.get("torsoColorId"), c_torso)
+        c_rarm = _roblox_brick_hex(bc.get("rightArmColorId"), c_rarm)
+        c_larm = _roblox_brick_hex(bc.get("leftArmColorId"), c_larm)
+        c_lleg = _roblox_brick_hex(bc.get("leftLegColorId"), c_lleg)
+        c_rleg = _roblox_brick_hex(bc.get("rightLegColorId"), c_rleg)
+  except Exception:
+    pass
+
+  return f"""
+  <div class='r6-stage' style='border-color:{border_color};'>
+    <div class='r6-rig'>
+      <div class='r6-head' style='background:{c_head};'><img src='{head_url}'/></div>
+      <div class='r6-arm-left' style='background:{c_larm};'></div>
+      <div class='r6-torso' style='background:{c_torso};'></div>
+      <div class='r6-arm-right' style='background:{c_rarm};'></div>
+      <div class='r6-leg-l' style='background:{c_lleg};'></div>
+      <div class='r6-leg-r' style='background:{c_rleg};'></div>
+    </div>
+  </div>
+  """
+
+BK_TUTORIAL_STEPS = [
+    ("Step 1/4 — Open Your Cloud Vault", "Welcome! I'm <b>Helper</b>. Choose <b>Register</b> above, pick a Username & Password, and click <b>🔓 Enter Vault</b> to get your <b>$25 starter balance</b>. Use this same login inside <b>Blind Bag Studio</b>!"),
+    ("Step 2/4 — Upgrade Tiers (0.5x → 100x)", "Deposit your coins from Blind Bag Studio, then click <b>⬆️ Upgrade Tier</b>! Higher tiers increase your <b>Wallet Capacity</b>, multiply every deposit up to <b>100x</b>, and boost your <b>Blind Bag Luck</b>!"),
+    ("Step 3/4 — Rebirthing & 💎 Rebirth Tokens", "Once you reach <b>🌟 OMNI-MAX (100x)</b> and fill your wallet cap completely, hit <b>🔄 REBIRTH (+1 💎)</b>! You'll gain a permanent <b>+1.5x payout boost</b>, <b>2x wallet capacity</b>, and <b>+1 💎 Rebirth Token</b>."),
+    ("Step 4/4 — 💎 Rebirth Shop & 🤖 Auto-Rebirth", "Spend your <b>💎 Rebirth Tokens</b> in the <b>Rebirth Shop</b> for permanent Luck, Wallet Cap, Cash Surge, or Headstart perks—or toggle <b>🤖 Auto-Rebirth ON</b> so your vault Rebirths automatically while you grind!"),
+]
+
+def bk_render_tut(step_idx):
+  idx = max(0, min(len(BK_TUTORIAL_STEPS) - 1, int(step_idx)))
+  title, body = BK_TUTORIAL_STEPS[idx]
+  avatar_block = get_helper_avatar_html("#38bdf8")
+  html = f"""
+  {HELPER_ANIM_CSS}
+  <div style='display:flex;align-items:center;gap:14px;padding:16px;border-radius:14px;background:linear-gradient(135deg,#0f172a,#1e293b);color:#f8fafc;border:1px solid #38bdf8;overflow:hidden;'>
+    {avatar_block}
+    <div class='helper-text-anim'>
+      <div style='font-size:12px;color:#38bdf8;font-weight:bold;letter-spacing:0.5px;'>🎓 VAULT GUIDE • Helper</div>
+      <div style='font-size:16px;font-weight:bold;margin:2px 0 6px;color:#ffffff;'>{title}</div>
+      <div style='font-size:13.5px;line-height:1.45;color:#e2e8f0;'>{body}</div>
+    </div>
+  </div>
+  """
+  return idx, html
 def bk_fmt(n):
   for unit, div in [
       ("Sx", 1e21),
@@ -167,6 +352,7 @@ def bk_build_card_html(u, accs):
     {alert}
   </div>
   """
+
 def bk_render_all(u, accs, status=""):
   try:
     u = str(u or "")
@@ -293,8 +479,6 @@ def bk_do_rebirth(u):
   )
   bk_get_stats(accs[u])
   bk_save_accs(accs)
-  return bk_render_all(u, accs, f"🔥 REBIRTH {reb + 1} COMPLETE! (+1 💎 Token)")
-
 def bk_buy_perk(u, item_label):
   u = str(u or "")
   accs = bk_fetch_accs()
@@ -307,7 +491,9 @@ def bk_buy_perk(u, item_label):
   cur_lv = int(shop.get(key, 0))
   if cur_lv >= max_lv:
     return bk_render_all(
-        u, accs, f"👑 {item_label.split(' (')[0]} is already MAX Level ({max_lv})!"
+        u,
+        accs,
+        f"👑 {item_label.split(' (')[0]} is already MAX Level ({max_lv})!",
     )
   if tokens < cost:
     return bk_render_all(
@@ -324,6 +510,7 @@ def bk_buy_perk(u, item_label):
       u, accs, f"💎 Upgraded {item_label.split(' (')[0]} to Lv{cur_lv + 1}!"
   )
 
+
 def bk_toggle_auto(u):
   u = str(u or "")
   accs = bk_fetch_accs()
@@ -335,6 +522,7 @@ def bk_toggle_auto(u):
   bk_save_accs(accs)
   state_txt = "ON 🤖" if not cur else "OFF"
   return bk_render_all(u, accs, f"⚡ Auto-Rebirth is now {state_txt}!")
+
 
 def bk_send_money(u, to_u, amt):
   u = str(u or "")
@@ -363,6 +551,7 @@ def bk_send_money(u, to_u, amt):
   bk_save_accs(accs)
   return bk_render_all(u, accs, f"✅ Sent ${bk_fmt(val)} to {rec}!")
 
+
 bk_init_accs = bk_fetch_accs()
 _, bk_init_card, bk_init_logs, bk_init_lb, _ = bk_render_all("", bk_init_accs)
 
@@ -371,6 +560,24 @@ with gr.Blocks(
 ) as bank_app:
   bk_user_state = gr.State("")
   gr.Markdown("# 🏦 Cloud Bank Vault — Rebirth Shop, Auto-Rebirth & 12 Tiers")
+
+  bk_tut_step = gr.State(0)
+  with gr.Accordion("🎓 Vault Tutorial — Guide by Helper", open=True):
+    bk_tut_html = gr.HTML(value=bk_render_tut(0)[1])
+    with gr.Row():
+      bk_tut_prev = gr.Button("⬅️ Previous Tip")
+      bk_tut_next = gr.Button("Next Tip ➡️", variant="primary")
+  bk_tut_prev.click(
+      lambda i: bk_render_tut(i - 1),
+      [bk_tut_step],
+      [bk_tut_step, bk_tut_html],
+  )
+  bk_tut_next.click(
+      lambda i: bk_render_tut(i + 1),
+      [bk_tut_step],
+      [bk_tut_step, bk_tut_html],
+  )
+
   with gr.Row():
     u_box = gr.Textbox(label="Username", placeholder="Enter username")
     p_box = gr.Textbox(
